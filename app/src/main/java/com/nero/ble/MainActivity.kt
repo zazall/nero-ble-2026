@@ -9,13 +9,14 @@ import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
 import android.bluetooth.le.BluetoothLeAdvertiser
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
-import android.graphics.Color
-import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -26,9 +27,10 @@ import android.widget.Toast
 import java.util.UUID
 
 class MainActivity : Activity() {
-    private val accent = Color.rgb(255, 65, 75)
-    private val bg = Color.rgb(12, 14, 19)
-    private val panel = Color.rgb(25, 29, 38)
+    private val accent = Color.rgb(255, 70, 82)
+    private val bg = Color.rgb(9, 11, 16)
+    private val panel = Color.rgb(20, 24, 33)
+    private val muted = Color.rgb(151, 160, 176)
     private val handler = Handler(Looper.getMainLooper())
     private var advertiser: BluetoothLeAdvertiser? = null
     private var callback: AdvertiseCallback? = null
@@ -51,32 +53,65 @@ class MainActivity : Activity() {
     private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(20))
+            setPadding(dp(20), dp(24), dp(20), dp(22))
             setBackgroundColor(bg)
         }
-        val brand = text("NERO", 30, Color.WHITE, true)
-        root.addView(brand)
-        root.addView(text("BLE  •  TEST LAB", 12, accent, true))
-        root.addView(space(26))
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(panel)
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        card.addView(text("اختبار إعلان BLE", 20, Color.WHITE, true))
-        card.addView(text("يبث معرّف خدمة تجريبي عام، دون انتحال أجهزة أو علامات تجارية.", 14, Color.LTGRAY, false))
-        card.addView(space(22))
-        status = text("●  متوقف", 15, Color.LTGRAY, true)
-        card.addView(status)
-        card.addView(space(18))
-        card.addView(text("مدة جلسة الاختبار", 14, Color.WHITE, true))
-        durationLabel = text("15 ثانية", 18, accent, true)
-        card.addView(durationLabel)
+        val brandBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brandBlock.addView(text("N E R O", 25, Color.WHITE, true))
+        brandBlock.addView(text("WIRELESS TEST ENVIRONMENT", 9, muted, true))
+        header.addView(brandBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val version = text("BUILD 01", 10, accent, true).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = shape(Color.rgb(43, 24, 31), 30)
+        }
+        header.addView(version)
+        root.addView(header)
+        root.addView(space(26))
+
+        val hero = card()
+        hero.addView(text("BLUETOOTH LOW ENERGY", 11, accent, true))
+        hero.addView(space(8))
+        hero.addView(text("مختبر اختبار BLE", 24, Color.WHITE, true))
+        hero.addView(space(7))
+        hero.addView(text("جلسة إعلان تجريبية بمعرّف خدمة عام، مع تحكم واضح في مدة التشغيل.", 13, muted, false))
+        hero.addView(space(18))
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = shape(Color.rgb(29, 34, 45), 14)
+        }
+        val dot = text("●", 12, muted, true)
+        statusRow.addView(dot)
+        status = text("  النظام متوقف", 13, Color.WHITE, true)
+        statusRow.addView(status)
+        hero.addView(statusRow)
+        root.addView(hero)
+        root.addView(space(14))
+
+        val controls = card()
+        controls.addView(text("إعدادات الجلسة", 17, Color.WHITE, true))
+        controls.addView(space(5))
+        controls.addView(text("مدة الاختبار", 12, muted, false))
+        val durationRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        durationLabel = text("15 ثانية", 20, accent, true)
+        durationRow.addView(durationLabel, LinearLayout.LayoutParams(0, -2, 1f))
+        durationRow.addView(text("من 5 إلى 30 ثانية", 10, muted, false))
+        controls.addView(space(8))
+        controls.addView(durationRow)
         val seek = SeekBar(this).apply {
             max = 25
             progress = 10
             progressTintList = android.content.res.ColorStateList.valueOf(accent)
-            thumbTintList = android.content.res.ColorStateList.valueOf(accent)
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) {
@@ -86,24 +121,48 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
-        card.addView(seek)
-        card.addView(space(12))
-        card.addView(text("فاصل الإعلانات: يديره نظام أندرويد تلقائياً بوضع الطاقة المنخفضة.", 12, Color.LTGRAY, false))
-        card.addView(space(20))
+        controls.addView(seek)
+        controls.addView(space(10))
+        controls.addView(text("وضع الإعلان: طاقة منخفضة • غير قابل للاتصال", 11, muted, false))
+        controls.addView(space(18))
+
         startButton = Button(this).apply {
             text = "بدء الاختبار"
             isAllCaps = false
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent))
+            background = shape(accent, 16)
+            elevation = dp(2).toFloat()
         }
-        startButton.setOnClickListener { if (running) stopTest("أوقفته يدوياً") else beginTest() }
-        card.addView(startButton, LinearLayout.LayoutParams(-1, dp(52)))
-        root.addView(card)
-        root.addView(space(20))
-        sessionCount = text("جلسات الاختبار المكتملة: 0", 14, Color.WHITE, true)
-        root.addView(sessionCount)
+        startButton.setOnClickListener {
+            if (running) stopTest("أوقفته يدوياً") else beginTest()
+        }
+        controls.addView(startButton, LinearLayout.LayoutParams(-1, dp(54)))
+        root.addView(controls)
+        root.addView(space(14))
+
+        val stats = card()
+        stats.addView(text("إحصائيات", 15, Color.WHITE, true))
+        stats.addView(space(12))
+        val statsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val statBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sessionCount = text("0", 25, Color.WHITE, true)
+        statBlock.addView(sessionCount)
+        statBlock.addView(text("جلسات بدأت", 11, muted, false))
+        statsRow.addView(statBlock, LinearLayout.LayoutParams(0, -2, 1f))
+        val tag = text("LOCAL TEST", 10, Color.rgb(118, 211, 165), true).apply {
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = shape(Color.rgb(23, 48, 42), 12)
+        }
+        statsRow.addView(tag)
+        stats.addView(statsRow)
+        root.addView(stats)
         root.addView(space(12))
-        root.addView(text("ملاحظة: عدد الحزم الفعلي غير متاح من واجهة Android BLE القياسية. الحد الأقصى للجلسة 30 ثانية.", 12, Color.GRAY, false))
+        root.addView(text("ملاحظة: Android لا يوفّر عدّاداً دقيقاً لحزم الإعلان عبر الواجهة القياسية. فاصل الإعلانات يديره النظام.", 10, muted, false))
         setContentView(root)
     }
 
@@ -139,9 +198,10 @@ class MainActivity : Activity() {
                 running = true
                 sessions++
                 runOnUiThread {
-                    status.text = "●  الاختبار يعمل"
-                    status.setTextColor(Color.GREEN)
+                    status.text = "  الاختبار يعمل الآن"
+                    status.setTextColor(Color.rgb(118, 211, 165))
                     startButton.text = "إيقاف الاختبار"
+                    startButton.background = shape(Color.rgb(174, 48, 61), 16)
                 }
                 handler.removeCallbacks(stopTask)
                 handler.postDelayed(stopTask, durationSeconds * 1000L)
@@ -149,7 +209,7 @@ class MainActivity : Activity() {
             override fun onStartFailure(errorCode: Int) {
                 runOnUiThread {
                     running = false
-                    status.text = "تعذّر بدء الإعلان (رمز $errorCode)"
+                    status.text = "  تعذّر بدء الإعلان ($errorCode)"
                     status.setTextColor(accent)
                     startButton.text = "إعادة المحاولة"
                 }
@@ -172,10 +232,11 @@ class MainActivity : Activity() {
         } catch (_: Exception) {}
         running = false
         runOnUiThread {
-            status.text = "●  متوقف • $message"
-            status.setTextColor(Color.LTGRAY)
+            status.text = "  متوقف • $message"
+            status.setTextColor(muted)
             startButton.text = "بدء الاختبار"
-            sessionCount.text = "جلسات الاختبار التي بدأت: $sessions"
+            startButton.background = shape(accent, 16)
+            sessionCount.text = "$sessions"
         }
     }
 
@@ -190,13 +251,28 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(17), dp(17), dp(17), dp(17))
+        background = shape(panel, 20)
+    }
+
+    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radius).toFloat()
+    }
+
     private fun text(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
         text = value
         textSize = size.toFloat()
         setTextColor(color)
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
-    private fun space(h: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
+
+    private fun space(h: Int) = View(this).apply {
+        layoutParams = LinearLayout.LayoutParams(1, dp(h))
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 }
